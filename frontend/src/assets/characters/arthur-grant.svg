@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#293241"/>
+      <stop offset="100%" stop-color="#0b0f17"/>
+    </radialGradient>
+    <radialGradient id="rim" cx="72%" cy="28%" r="45%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <rect width="400" height="400" fill="url(#rim)"/>
+  <!-- Stationmaster wool coat -->
+  <path d="M85 400 C85 295 140 262 200 262 C260 262 315 295 315 400 Z" fill="#1b2230" stroke="#334155" stroke-width="3"/>
+  <!-- Coat lapels & brass buttons -->
+  <polygon points="168,262 200,320 200,262" fill="#0f141e"/>
+  <polygon points="232,262 200,320 200,262" fill="#0f141e"/>
+  <polygon points="184,262 216,262 200,315" fill="#e2e8f0"/>
+  <polygon points="194,274 206,274 204,312 196,312" fill="#7c2d12"/>
+  <circle cx="176" cy="340" r="6" fill="#d4af37"/>
+  <circle cx="224" cy="340" r="6" fill="#d4af37"/>
+  <circle cx="176" cy="372" r="6" fill="#d4af37"/>
+  <circle cx="224" cy="372" r="6" fill="#d4af37"/>
+  <!-- Neck & Face -->
+  <rect x="176" y="222" width="48" height="48" rx="14" fill="#c99c7c"/>
+  <ellipse cx="200" cy="176" rx="56" ry="68" fill="#d4a98a"/>
+  <!-- Gray hair & ears -->
+  <ellipse cx="144" cy="178" rx="10" ry="18" fill="#c99c7c"/>
+  <ellipse cx="256" cy="178" rx="10" ry="18" fill="#c99c7c"/>
+  <path d="M144 166 C142 106 258 106 256 166 C248 134 222 126 200 128 C178 126 152 134 144 166 Z" fill="#94a3b8"/>
+  <!-- Stationmaster vintage peaked cap -->
+  <path d="M138 138 C148 92 252 92 262 138 Z" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+  <ellipse cx="200" cy="138" rx="68" ry="12" fill="#0f172a"/>
+  <circle cx="200" cy="116" r="7" fill="#d4af37"/>
+  <!-- Eyebrows, wise eyes, neat gray mustache -->
+  <path d="M168 160 Q180 154 191 161" fill="none" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+  <path d="M209 161 Q220 154 232 160" fill="none" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="180" cy="174" rx="6" ry="4.5" fill="#1e293b"/>
+  <ellipse cx="220" cy="174" rx="6" ry="4.5" fill="#1e293b"/>
+  <circle cx="182" cy="172.5" r="1.6" fill="#f8fafc"/>
+  <circle cx="222" cy="172.5" r="1.6" fill="#f8fafc"/>
+  <path d="M200 176 L195 198 L205 198" fill="none" stroke="#ab7e62" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M174 210 Q200 198 226 210 Q200 220 174 210 Z" fill="#cbd5e1"/>
+</svg>

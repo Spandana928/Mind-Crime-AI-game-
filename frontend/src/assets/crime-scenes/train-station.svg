@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="bgWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#11131a"/>
+      <stop offset="100%" stop-color="#090c12"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1d1814"/>
+      <stop offset="100%" stop-color="#0a0908"/>
+    </linearGradient>
+    <radialGradient id="lanternGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.55"/>
+      <stop offset="60%" stop-color="#d4af37" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#d4af37" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#334155" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#64748b" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#1e293b" stop-opacity="0.28"/>
+    </linearGradient>
+  </defs>
+  <!-- Wall & floor -->
+  <rect width="1280" height="470" fill="url(#bgWall)"/>
+  <rect y="470" width="1280" height="250" fill="url(#floor)"/>
+  <!-- Wood wainscoting -->
+  <rect y="365" width="1280" height="105" fill="#171412" stroke="#2d2620" stroke-width="2"/>
+  <!-- Foggy station platform window (left) -->
+  <rect x="70" y="90" width="230" height="250" rx="6" fill="#132030" stroke="#334155" stroke-width="8"/>
+  <rect x="78" y="98" width="214" height="234" fill="url(#fog)"/>
+  <line x1="185" y1="90" x2="185" y2="340" stroke="#293241" stroke-width="5"/>
+  <line x1="70" y1="215" x2="300" y2="215" stroke="#293241" stroke-width="5"/>
+  <!-- Distant train silhouette in fog -->
+  <rect x="92" y="235" width="180" height="58" rx="4" fill="#0b111b" opacity="0.75"/>
+  <rect x="110" y="248" width="30" height="20" fill="#f59e0b" opacity="0.35"/>
+  <rect x="155" y="248" width="30" height="20" fill="#f59e0b" opacity="0.25"/>
+  <!-- Ticket Clerk Window (center-back, x~0.52 y~0.38) -->
+  <rect x="545" y="160" width="240" height="190" rx="10" fill="#101318" stroke="#856a2c" stroke-width="6"/>
+  <rect x="560" y="175" width="210" height="160" rx="6" fill="#181c24"/>
+  <!-- Brass grille bars -->
+  <g stroke="#b8923a" stroke-width="3" opacity="0.75">
+    <line x1="595" y1="175" x2="595" y2="335"/>
+    <line x1="630" y1="175" x2="630" y2="335"/>
+    <line x1="665" y1="175" x2="665" y2="335"/>
+    <line x1="700" y1="175" x2="700" y2="335"/>
+    <line x1="735" y1="175" x2="735" y2="335"/>
+  </g>
+  <!-- Shelf & saved files -->
+  <rect x="530" y="346" width="270" height="18" rx="3" fill="#3a2a1e"/>
+  <rect x="580" y="326" width="66" height="20" rx="2" fill="#d6c5a1"/>
+  <rect x="656" y="330" width="54" height="16" rx="2" fill="#c9b489"/>
+  <!-- Glowing brass station lantern -->
+  <circle cx="760" cy="280" r="190" fill="url(#lanternGlow)"/>
+  <rect x="742" y="295" width="36" height="52" rx="4" fill="#d4af37" stroke="#5c4716" stroke-width="3"/>
+  <rect x="749" y="304" width="22" height="32" fill="#fef08a"/>
+  <!-- Wall clock -->
+  <circle cx="665" cy="95" r="36" fill="#171d29" stroke="#d4af37" stroke-width="4"/>
+  <line x1="665" y1="95" x2="665" y2="70" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/>
+  <line x1="665" y1="95" x2="684" y2="104" stroke="#f8fafc" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Wooden desk & Archive Box #14 (left-center, x~0.34 y~0.56) -->
+  <rect x="275" y="425" width="295" height="22" fill="#3e2b1f"/>
+  <rect x="295" y="447" width="24" height="150" fill="#2b1d14"/>
+  <rect x="526" y="447" width="24" height="150" fill="#2b1d14"/>
+  <!-- Stacked archive boxes -->
+  <rect x="330" y="340" width="145" height="85" rx="3" fill="#6b553a" stroke="#3c2f1f" stroke-width="3"/>
+  <rect x="326" y="334" width="153" height="16" rx="2" fill="#7c6344"/>
+  <rect x="378" y="368" width="48" height="22" rx="2" fill="#e5d5b5"/>
+  <rect x="462" y="378" width="84" height="47" rx="3" fill="#5e4b34" stroke="#3c2f1f" stroke-width="2"/>
+  <rect x="405" y="410" width="54" height="14" rx="2" fill="#ede0c8" transform="rotate(-4 432 417)"/>
+  <!-- Rusted Tall Metal Locker 14 (right, x~0.72 y~0.48) -->
+  <rect x="855" y="185" width="155" height="350" rx="5" fill="#262d35" stroke="#475569" stroke-width="4"/>
+  <rect x="870" y="205" width="125" height="310" fill="#1b2128"/>
+  <!-- Slightly ajar door shadow -->
+  <polygon points="870,205 978,195 978,522 870,515" fill="#2c353f" stroke="#52606d" stroke-width="3"/>
+  <!-- Locker vents -->
+  <g fill="#0f141a">
+    <rect x="895" y="232" width="60" height="6" rx="2"/>
+    <rect x="895" y="246" width="60" height="6" rx="2"/>
+    <rect x="895" y="260" width="60" height="6" rx="2"/>
+  </g>
+  <!-- Rust accent & handle -->
+  <ellipse cx="955" cy="480" rx="18" ry="26" fill="#7c3d1e" opacity="0.45"/>
+  <rect x="952" y="340" width="10" height="36" rx="2" fill="#d4af37"/>
+  <!-- Telegram envelope peeking out -->
+  <rect x="895" y="355" width="48" height="28" rx="2" fill="#e6d7b7" transform="rotate(-12 919 369)"/>
+  <!-- Ambient vignette -->
+  <rect width="1280" height="720" fill="none" stroke="#000000" stroke-width="90" opacity="0.35"/>
+</svg>
