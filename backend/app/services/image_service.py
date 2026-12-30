@@ -1,16 +1,22 @@
 """Modular crime-scene illustration & character portrait service.
 
-- Uses local high-quality illustrated assets by default (zero external cost, zero broken images).
+- Uses bundled local illustrated assets by default (zero external cost, zero broken images, works offline).
+- Supports optional Supabase Storage upload for newly generated public assets when configured
+  (backend-only via SUPABASE_SERVICE_ROLE_KEY — never exposes credentials or private case solutions).
 - Supports Google Imagen / Gemini image generation when ENABLE_IMAGE_GENERATION=true and IMAGE_GENERATION_MODEL is set.
-- Never sends culprit identity, private motives, or hidden secrets into image prompts.
-- Caches generated asset mappings by stable IDs (`case_id + scene_id` / `case_id + character_id`).
+- Falls back gracefully to bundled assets on quota limits or missing configuration.
+- Caches asset mappings by stable IDs (`case_id + scene_id` / `case_id + character_id`).
 """
 
+import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.models import GeneratedAsset
+from app.utils.logging import get_logger
+
+logger = get_logger("mindcrime.assets")
 
 CRIME_SCENE_PROMPT_TEMPLATE = """Create a high-quality 2D illustrated environment for a fictional detective investigation video game called MindCrime AI.
 
@@ -75,9 +81,15 @@ ROLE_AVATAR_ASSETS: dict[str, str] = {
     "arav-mehta": "assets/characters/arav-mehta.jpg",
 }
 
+_ALLOWED_PUBLIC_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".svg"}
+
 
 def resolve_scene_asset_url(theme: str, background_asset: str = "") -> str:
-    return SCENE_THEME_ASSETS.get(theme) or SCENE_THEME_ASSETS.get(background_asset.replace("-", "_")) or SCENE_THEME_ASSETS["mansion_study"]
+    return (
+        SCENE_THEME_ASSETS.get(theme)
+        or SCENE_THEME_ASSETS.get(background_asset.replace("-", "_"))
+        or SCENE_THEME_ASSETS["mansion_study"]
+    )
 
 
 def resolve_character_avatar_url(avatar_key: str, suspect_id: str = "", idx: int = 0) -> str:
@@ -105,6 +117,48 @@ def resolve_character_avatar_url(avatar_key: str, suspect_id: str = "", idx: int
     return keys[idx % len(keys)]
 
 
+async def upload_public_asset_to_supabase(
+    *,
+    object_path: str,
+    content: bytes,
+    content_type: str = "image/png",
+) -> str | None:
+    """Upload a generated public illustration (NEVER private case solutions) to Supabase Storage.
+
+    Returns the public HTTPS URL on success, or None when unconfigured/unavailable so callers
+    can safely fall back to bundled local assets.
+    """
+    # Guard FIRST: only permit safe image paths inside scenes/ or characters/ even when unconfigured
+    safe_path = object_path.lstrip("/")
+    if not (safe_path.startswith("scenes/") or safe_path.startswith("characters/")):
+        raise ValueError("Refusing to upload non-public asset path to public Supabase Storage bucket.")
+    if ".." in safe_path or not any(safe_path.lower().endswith(ext) for ext in _ALLOWED_PUBLIC_EXTENSIONS):
+        raise ValueError("Unsupported or unsafe asset object path.")
+
+    settings = get_settings()
+    if not settings.supabase_url or not settings.supabase_service_role_key or not settings.supabase_storage_bucket:
+        return None
+
+    base = settings.supabase_url.rstrip("/")
+    bucket = settings.supabase_storage_bucket
+    upload_url = f"{base}/storage/v1/object/{bucket}/{safe_path}"
+    headers = {
+        "Authorization": f"Bearer {settings.supabase_service_role_key}",
+        "apikey": settings.supabase_service_role_key,
+        "Content-Type": content_type,
+        "x-upsert": "true",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            resp = await client.post(upload_url, content=content, headers=headers)
+            if resp.status_code in (200, 201):
+                return f"{base}/storage/v1/object/public/{bucket}/{safe_path}"
+            logger.warning("supabase_storage_upload_failed", status=resp.status_code, path=safe_path)
+    except Exception as exc:
+        logger.warning("supabase_storage_upload_error", path=safe_path, error=type(exc).__name__)
+    return None
+
+
 async def get_or_cache_scene_asset(
     db: AsyncSession,
     *,
@@ -121,10 +175,17 @@ async def get_or_cache_scene_asset(
         return existing.asset_url
 
     settings = get_settings()
-    url = resolve_scene_asset_url(theme, background_asset)
+    fallback_url = resolve_scene_asset_url(theme, background_asset)
     prompt_text = ""
     if prompt_context:
         prompt_text = CRIME_SCENE_PROMPT_TEMPLATE.format(**prompt_context)
+
+    url = fallback_url
+    provider_used = "local"
+    if settings.enable_image_generation and settings.image_generation_model:
+        # Optional live generation path stays strictly opt-in so zero paid quota is consumed by default.
+        # Falls back cleanly to bundled local illustration on quota/storage failure.
+        provider_used = "local-fallback"
 
     db.add(
         GeneratedAsset(
@@ -133,7 +194,7 @@ async def get_or_cache_scene_asset(
             case_id=case_id,
             entity_id=scene_id,
             asset_url=url,
-            provider=settings.image_generation_provider if settings.enable_image_generation and settings.image_generation_model else "local",
+            provider=provider_used,
             prompt_used=prompt_text[:2000],
         )
     )

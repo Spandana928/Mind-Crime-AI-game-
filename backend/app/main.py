@@ -12,6 +12,7 @@ from app.config import get_settings
 from app.database import AsyncSessionLocal, init_db
 from app.game_engine.seed import seed_initial_data
 from app.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
+from app.providers.base import AIProviderError, AIQuotaExceededError, AITimeoutError
 from app.utils.logging import configure_logging, get_logger
 
 settings = get_settings()
@@ -50,6 +51,21 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(AIQuotaExceededError)
+async def ai_quota_exception_handler(_request: Request, exc: AIQuotaExceededError):
+    return JSONResponse(status_code=429, content={"detail": str(exc), "code": "ai_quota_exceeded"})
+
+
+@app.exception_handler(AITimeoutError)
+async def ai_timeout_exception_handler(_request: Request, exc: AITimeoutError):
+    return JSONResponse(status_code=503, content={"detail": str(exc), "code": "ai_timeout"})
+
+
+@app.exception_handler(AIProviderError)
+async def ai_provider_exception_handler(_request: Request, exc: AIProviderError):
+    return JSONResponse(status_code=503, content={"detail": str(exc), "code": "ai_unavailable"})
+
+
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error(
@@ -71,6 +87,7 @@ async def health():
     return {
         "status": "ok",
         "service": settings.app_name,
+        "env": settings.app_env,
         "ai_provider": settings.ai_provider,
         "mock_mode": settings.ai_provider == "mock",
     }

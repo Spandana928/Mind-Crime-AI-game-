@@ -1,6 +1,18 @@
-"""Configurable AI provider interface."""
+"""Configurable AI provider interface and shared free-tier guardrail exceptions."""
 
 from abc import ABC, abstractmethod
+
+
+class AIProviderError(RuntimeError):
+    """Base error for live AI provider failures."""
+
+
+class AIQuotaExceededError(AIProviderError):
+    """Raised when provider free-tier quota or HTTP 429 rate limit is hit."""
+
+
+class AITimeoutError(AIProviderError):
+    """Raised when an AI request exceeds the configured timeout."""
 
 
 class BaseAIProvider(ABC):

@@ -1,66 +1,165 @@
-# MindCrime AI — Deployment Guide
+# MindCrime AI — Free-Tier Cloud & Android Deployment Guide
 
-## 1. Local Development (Zero Paid Services / Mock Mode)
+Target architecture using free tiers only (no laptop required once deployed):
 
-No external database, Redis server, or LLM API key is required to play and develop locally.
+- **GitHub:** Source code (`https://github.com/Spandana928/Mind-Crime-AI-game-`)
+- **Render Free:** FastAPI Docker Web Service (`render.yaml` + `backend/Dockerfile`)
+- **Supabase Free:** PostgreSQL database (Session/Transaction pooler) + public Storage bucket (`mindcrime-assets`)
+- **Google Gemini Free Tier:** Configurable text generation via backend-only `GEMINI_API_KEY`
+- **Angular + Capacitor Android:** Offline-first APK (`com.mindcrime.ai`) with HTTPS-only backend requests
 
-1. Copy `.env.example` to `.env` (optional; defaults already run in `AI_PROVIDER=mock` with SQLite fallback).
-2. Run backend (`backend/`):
+---
+
+## 1. Local Development (Zero Cloud Required)
+
+No external database, Redis, or Gemini key is needed locally.
+
+1. Backend (`backend/`):
    ```powershell
-   python -m venv .venv
    .\.venv\Scripts\Activate.ps1
    pip install -r requirements.txt
    alembic upgrade head
    uvicorn app.main:app --reload --port 8000
    ```
-3. Run frontend (`frontend/`):
+2. Frontend (`frontend/`):
    ```powershell
    npm.cmd install
    npm.cmd start
    ```
-4. Open `http://localhost:4200`. API OpenAPI docs are available at `http://localhost:8000/docs`.
+3. Open `http://localhost:4200`. API docs: `http://localhost:8000/docs`.
 
-## 2. Switching to Live Google Gemini AI
+---
 
-Set these environment variables in `.env` (backend only — never in frontend files):
+## 2. Supabase Free Setup (PostgreSQL + Storage)
 
-```env
-AI_PROVIDER=gemini
-GEMINI_API_KEY=<your-google-gemini-api-key>
-GEMINI_CHAT_MODEL=<current-fast-gemini-model-id>
-GEMINI_CASE_MODEL=<current-reasoning-gemini-model-id>
+1. Create a free project at https://supabase.com (no paid plan or billing card needed).
+2. **Database Connection String (`DATABASE_URL`):**
+   - Open **Connect** → **Session pooler** (recommended for Render Free / IPv4 networks, port `5432`) or **Transaction pooler** (port `6543`).
+   - Copy the URI, e.g.:
+     ```env
+     DATABASE_URL=postgresql://postgres.PROJECT_REF:YOUR_PASSWORD@aws-0-REGION.pooler.supabase.com:5432/postgres
+     ```
+   - The backend automatically converts `postgres://` / `postgresql://` → `postgresql+asyncpg://`, enforces `ssl="require"`, disables statement caching on poolers (`pooler.supabase.com` / `:6543/`), and sizes connections conservatively (`DB_POOL_SIZE=3`, `DB_MAX_OVERFLOW=5`).
+3. **Storage Bucket (Optional Persistent Generated Assets):**
+   - Open **Storage → New bucket** → name it `mindcrime-assets` → set **Public** (for non-sensitive crime-scene/portrait images ONLY; never store private case solutions here).
+   - Copy **Project URL** (`SUPABASE_URL`) and backend-only **Service Role Key** (`SUPABASE_SERVICE_ROLE_KEY`).
+   - **Never** put `SUPABASE_SERVICE_ROLE_KEY` in Angular, `environment.prod.ts`, or the Android APK.
+4. **Row-Level Security (RLS) Reminder:**
+   - Enable RLS on all Supabase tables in the SQL editor so anonymous browser clients cannot directly read `case_solutions`. Only the FastAPI backend connects via `DATABASE_URL`.
+
+### Running Migrations & Seed Against Supabase PostgreSQL
+From `backend/` (with `DATABASE_URL` set in your shell — never committed):
+
+```powershell
+$env:DATABASE_URL="postgresql://postgres.PROJECT_REF:PASSWORD@aws-0-REGION.pooler.supabase.com:5432/postgres"
+.\.venv\Scripts\alembic.exe upgrade head
 ```
 
-> Do not hardcode potentially deprecated model identifiers. Set them explicitly in your deployment environment.
+**Idempotent Seeding:** FastAPI automatically runs `seed_initial_data(db)` during startup (`lifespan` in `backend/app/main.py`). Every achievement, curated mystery, and daily challenge checks existing IDs before inserting, so repeated startups are safe and never delete data.
 
-## 3. Production Deployment Architecture
+To verify SQL generation offline without a live PostgreSQL server:
+```powershell
+$env:DATABASE_URL="postgresql://user:pass@localhost:5432/mindcrime"
+.\.venv\Scripts\alembic.exe upgrade head --sql
+```
 
-| Component | Recommended Host | Notes |
+---
+
+## 3. Render Free Backend Deployment
+
+### Option A — Blueprint (`render.yaml`, Recommended)
+1. Push your reviewed branch to GitHub.
+2. Open https://dashboard.render.com → **New → Blueprint** → select `Spandana928/Mind-Crime-AI-game-`.
+3. Render reads [`render.yaml`](render.yaml) and creates **`mindcrime-ai-api`** on the **Free** plan.
+4. Fill in every `sync: false` secret in the Render Environment screen (see Section 4).
+
+### Option B — Manual Web Service Settings
+| Setting | Exact Value |
+|---|---|
+| **Service Type** | Web Service |
+| **Runtime** | Docker |
+| **Plan** | Free (`512 MB RAM`, sleeps after inactivity) |
+| **Root Directory** | *(blank — repo root)* |
+| **Docker Context** | `./backend` |
+| **Dockerfile Path** | `./backend/Dockerfile` |
+| **Health Check Path** | `/health` |
+| **Start Command** | *(defined in Dockerfile)* `alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --proxy-headers --forwarded-allow-ips=*` |
+
+> **Cold Starts:** Render Free sleeps after ~15 minutes of inactivity and wakes in ~20–50 seconds. The Android/web app handles this with bounded startup retries (`3 × 12s`), a friendly connecting banner, manual **Retry**, and instant **Play Offline** fallback (no artificial keep-alive traffic).
+
+---
+
+## 4. Required Environment Variables (Render Dashboard Only)
+
+| Variable | Required | Value / Notes |
 |---|---|---|
-| Frontend PWA | Vercel / Netlify / Cloudflare Pages | Serve `frontend/dist/mindcrime-ai/browser` with SPA fallback rewrites and HTTPS |
-| Backend API | Render / Fly.io / Cloud Run | Build from `backend/Dockerfile`, run `alembic upgrade head` on release |
-| Database & Auth | Supabase (PostgreSQL + pgvector + Auth) | Set `DATABASE_URL` (`postgresql+asyncpg://...`), `SUPABASE_URL`, `SUPABASE_JWT_SECRET`, `JWT_ISSUER`, `JWT_AUDIENCE` |
-| Cache & Rate Limiter | Upstash Redis / Render Redis | Set `REDIS_URL` |
+| `APP_ENV` | Yes | `production` (enforces strong `JWT_SECRET` and `DEBUG=false`) |
+| `DEBUG` | Yes | `false` |
+| `JWT_SECRET` | Yes | Auto-generated by `render.yaml`, or 32+ random characters |
+| `DATABASE_URL` | Yes | Supabase PostgreSQL Session/Transaction pooler URI |
+| `CORS_ORIGINS` | Yes | `https://localhost,capacitor://localhost` (+ your HTTPS web URL if deployed) |
+| `FRONTEND_URL` | Yes | `https://localhost` (+ your HTTPS web URL if deployed) |
+| `AI_PROVIDER` | Yes | `gemini` (or `mock` for zero-quota testing) |
+| `GEMINI_API_KEY` | For Gemini | Google AI Studio free-tier API key (backend-only!) |
+| `GEMINI_CHAT_MODEL` | For Gemini | Explicitly configured free-tier Gemini model ID |
+| `GEMINI_CASE_MODEL` | For Gemini | Explicitly configured free-tier Gemini model ID |
+| `MAX_AI_RETRIES` | Optional | `2` (bounded exponential backoff) |
+| `AI_REQUEST_TIMEOUT` | Optional | `45` seconds |
+| `MAX_QUESTION_LENGTH` | Optional | `1000` characters |
+| `MAX_OUTPUT_TOKENS` | Optional | `768` tokens |
+| `DAILY_CASE_LIMIT` | Optional | `5` per user/hour |
+| `AI_RATE_LIMIT_PER_MINUTE` | Optional | `12` per user/min |
+| `AI_GLOBAL_RATE_LIMIT_PER_MINUTE` | Optional | `30` global/min |
+| `AI_GLOBAL_DAILY_LIMIT` | Optional | `500` global/day |
+| `AI_CACHE_TTL_SECONDS` | Optional | `3600` seconds (memory-bounded LRU/TTL cache) |
+| `SUPABASE_URL` | Optional | For persistent Supabase Storage asset uploads |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional | Backend-only storage key (never expose to frontend!) |
+| `SUPABASE_STORAGE_BUCKET` | Optional | `mindcrime-assets` |
+| `ENABLE_IMAGE_GENERATION` | Optional | Keep `false` on free tier (uses bundled illustrations) |
+| `ENABLE_PAYMENTS` | Optional | `false` |
+| `ENABLE_MULTIPLAYER` | Optional | `false` |
 
-## 4. Docker Compose Deployment
+> Quota exhaustion (HTTP `429` / `RESOURCE_EXHAUSTED`) returns a clean HTTP `429` message and never automatically switches to a paid model or provider.
 
-```bash
-cp .env.example .env
-# Edit .env with strong JWT_SECRET and POSTGRES_PASSWORD
-docker compose up --build -d
+---
+
+## 5. Building the Production Android APK
+
+After Render deploys and you confirm `https://<your-service>.onrender.com/health` returns `{"status":"ok",...}`:
+
+### Local Windows Build
+```powershell
+cd "D:\ANTIGRAVITYYYYYYY\MindCrime AI\frontend"
+
+# 1. Safely validate & write your deployed HTTPS URL (rejects http://, localhost, LAN IPs)
+node scripts/set-prod-api.mjs https://<your-service>.onrender.com/api/v1
+
+# 2. Build Angular production bundle & sync Capacitor
+npm.cmd run build
+npx.cmd cap sync android
+
+# 3. Compile signed debug APK (using D:\android-toolchain)
+$env:JAVA_HOME = 'D:\android-toolchain\jdk\jdk-21.0.13.1+2'
+$env:ANDROID_HOME = 'D:\android-toolchain\sdk'
+$env:GRADLE_USER_HOME = 'D:\android-toolchain\gradle-home'
+cd android
+.\gradlew.bat assembleDebug
+
+# 4. Copy final APK
+Copy-Item "app\build\outputs\apk\debug\app-debug.apk" "..\..\releases\android\MindCrime-AI.apk" -Force
 ```
 
-Services started:
-- `postgres` (`pgvector/pgvector:pg16`) on `:5432`
-- `redis` (`redis:7-alpine`) on `:6379`
-- `backend` (FastAPI + Uvicorn) on `:8000` with `/health` check
-- `frontend` (Nginx serving built Angular PWA) on `:4200`
+> Android `usesCleartextTraffic` remains disabled and `allowMixedContent` remains `false` in `capacitor.config.ts`.
 
-## 5. Security Checklist Before Public Launch
+### GitHub Actions Build
+Trigger **Actions → Build MindCrime AI Android APK → Run workflow** and pass your `https://<your-service>.onrender.com/api/v1` URL in `prod_api_url` (or save it as repository variable `PROD_API_URL`). Download `MindCrime-AI-APK` from the workflow artifacts.
 
-- Set `DEBUG=false` and `APP_ENV=production`.
-- Replace `JWT_SECRET` with a cryptographically random 32+ byte secret.
-- Restrict `CORS_ORIGINS` to your exact HTTPS frontend origin(s).
-- Enable Supabase Row-Level Security (RLS) and deny direct client reads on `case_solutions`.
-- Enforce HTTPS termination and HSTS at the edge proxy.
-- Verify `ENABLE_PAYMENTS=false` and `ENABLE_MULTIPLAYER=false` unless explicitly configured.
+---
+
+## 6. Offline-First Gameplay Mode
+
+Even without a configured backend URL or when Render is sleeping:
+- Players can tap **Play Offline** (or switch inside **Settings → Server & Offline Mode**).
+- Uses bundled curated mysteries (`Midnight Mansion`, `Sapphire Vault`, `FinTech Data Leak`, `Missing at Platform 9`), bundled crime-scene art & character portraits, and a validated procedural offline mystery generator.
+- Full EN/HI/KN multilingual support, evidence discovery, notes, timeline, evidence board, rule-based interrogation, contradiction detection, progressive hints, accusation, scoring, and persistent local progress.
+- Clearly labelled **Offline / Rule-Based** so players always distinguish offline gameplay from live Gemini AI.

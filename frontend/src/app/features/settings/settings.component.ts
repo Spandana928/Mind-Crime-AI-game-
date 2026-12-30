@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { AudioService } from '../../core/services/audio.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ApiService } from '../../core/services/api.service';
+import { getApiBaseUrl, getStoredApiOverride, isValidHttpsApiUrl, setStoredApiOverride } from '../../core/services/api-config';
+import { BackendStatusService } from '../../core/services/backend-status.service';
 import { ToastService } from '../../core/services/toast.service';
 import { I18nService, LangCode } from '../../core/services/i18n.service';
 
@@ -54,18 +56,68 @@ import { I18nService, LangCode } from '../../core/services/i18n.service';
           <input type="range" min="0.9" max="1.25" step="0.05" [ngModel]="fontScale()" (ngModelChange)="updateScale($event)" class="w-full accent-[#38BDF8]" />
         </div>
       </div>
+
+      <!-- Cloud Backend & Offline Mode -->
+      <div class="noir-card rounded-xl p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-meta text-xs uppercase tracking-widest text-[#D4AF37]">Server &amp; Offline Mode</h2>
+          <span
+            class="px-2 py-0.5 rounded-full text-[10px] font-meta uppercase border"
+            [ngClass]="{
+              'border-[#22C55E]/50 bg-[#22C55E]/10 text-[#86EFAC]': backendStatus.isOnline(),
+              'border-[#F59E0B]/50 bg-[#F59E0B]/10 text-[#FCD34D]': backendStatus.offlineMode() || backendStatus.isConnecting(),
+              'border-[#DC2626]/50 bg-[#DC2626]/10 text-[#FCA5A5]': !backendStatus.offlineMode() && !backendStatus.isOnline() && !backendStatus.isConnecting()
+            }"
+          >
+            {{ backendStatus.offlineMode() ? 'Offline Local' : backendStatus.state() }}
+          </span>
+        </div>
+
+        <p class="text-xs text-[#94A3B8] leading-relaxed">
+          Active endpoint:
+          <span class="font-meta text-[#E2E8F0]">{{ activeApiUrl() || 'Not configured (Offline Mode available)' }}</span>
+          <br />
+          Offline Mode uses bundled curated cases, procedural mysteries, and rule-based interrogation (never labelled as live Gemini AI).
+        </p>
+
+        <div class="space-y-2">
+          <label class="text-xs text-[#94A3B8] block">Custom HTTPS Backend URL (optional)</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              type="url"
+              class="noir-input flex-1 text-xs"
+              placeholder="https://your-service.onrender.com/api/v1"
+              [ngModel]="backendUrlInput()"
+              (ngModelChange)="backendUrlInput.set($event)"
+            />
+            <button type="button" class="btn-gold text-xs whitespace-nowrap" (click)="saveBackendUrl()">Save URL</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" class="btn-ghost text-xs" [disabled]="backendStatus.isConnecting()" (click)="retryBackend()">
+            {{ backendStatus.isConnecting() ? 'Connecting…' : 'Test / Retry Connection' }}
+          </button>
+          <button type="button" class="btn-ghost text-xs" (click)="toggleOffline()">
+            {{ backendStatus.offlineMode() ? 'Switch to Online Mode' : 'Switch to Offline Mode' }}
+          </button>
+        </div>
+      </div>
     </div>
   `,
 })
 export class SettingsComponent {
   readonly audio = inject(AudioService);
   readonly i18n = inject(I18nService);
+  readonly backendStatus = inject(BackendStatusService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
   readonly Math = Math;
   readonly fontScale = signal(1);
   readonly savingLang = signal(false);
+  readonly backendUrlInput = signal(getStoredApiOverride());
+  readonly activeApiUrl = signal(getApiBaseUrl());
 
   async setLang(code: LangCode): Promise<void> {
     this.i18n.setLanguage(code);
@@ -98,6 +150,42 @@ export class SettingsComponent {
       if (this.i18n.isLatest(token)) {
         this.savingLang.set(false);
       }
+    }
+  }
+
+  saveBackendUrl(): void {
+    const raw = this.backendUrlInput().trim();
+    if (raw && !isValidHttpsApiUrl(raw)) {
+      this.toast.error('Please enter a valid HTTPS URL (starting with https://).');
+      return;
+    }
+    setStoredApiOverride(raw);
+    this.activeApiUrl.set(getApiBaseUrl());
+    this.toast.success(raw ? 'HTTPS backend URL saved. Testing connection…' : 'Custom URL cleared.');
+    if (raw) {
+      this.backendStatus.leaveOfflineMode();
+      void this.backendStatus.checkConnection(true);
+    }
+  }
+
+  async retryBackend(): Promise<void> {
+    this.backendStatus.leaveOfflineMode();
+    const ok = await this.backendStatus.checkConnection(true);
+    if (ok) {
+      this.toast.success(`Online (${this.backendStatus.aiProvider()}) connected.`);
+    } else {
+      this.toast.warning('Server unavailable. You can continue playing in Offline Mode.');
+    }
+  }
+
+  toggleOffline(): void {
+    if (this.backendStatus.offlineMode()) {
+      this.backendStatus.leaveOfflineMode();
+      void this.backendStatus.checkConnection(true);
+      this.toast.info('Switched to Online Mode.');
+    } else {
+      this.auth.startOfflineGuest();
+      this.toast.info('Offline Mode enabled — local cases & saved progress active.');
     }
   }
 

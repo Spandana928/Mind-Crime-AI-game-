@@ -1,7 +1,7 @@
 """Add case_fingerprints and generated_assets tables."""
 
 import sqlalchemy as sa
-from alembic import op
+from alembic import context, op
 
 revision = "0003_fingerprints_and_assets"
 down_revision = "0002_localized_contents"
@@ -10,8 +10,9 @@ depends_on = None
 
 
 def upgrade() -> None:
-    bind = op.get_bind()
-    existing = set(sa.inspect(bind).get_table_names())
+    existing = set()
+    if not context.is_offline_mode():
+        existing = set(sa.inspect(op.get_bind()).get_table_names())
     if "case_fingerprints" not in existing:
         op.create_table(
             "case_fingerprints",

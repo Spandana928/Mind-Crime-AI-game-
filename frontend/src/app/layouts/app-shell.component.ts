@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import { AudioService } from '../core/services/audio.service';
+import { BackendStatusService } from '../core/services/backend-status.service';
 import { I18nService } from '../core/services/i18n.service';
 
 @Component({
@@ -32,6 +33,16 @@ import { I18nService } from '../core/services/i18n.service';
           </nav>
 
           <div class="flex items-center gap-2 shrink-0">
+            @if (backendStatus.offlineMode() || auth.isOfflineGuest()) {
+              <a
+                routerLink="/settings"
+                class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-meta uppercase tracking-wider border border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#FCD34D] whitespace-nowrap"
+                title="Playing locally using curated cases & rule-based interrogation"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]"></span>
+                Offline
+              </a>
+            }
             <button
               type="button"
               class="btn-ghost !px-2.5 !py-1.5 text-xs whitespace-nowrap"
@@ -85,6 +96,7 @@ import { I18nService } from '../core/services/i18n.service';
 export class AppShellComponent {
   readonly auth = inject(AuthService);
   readonly audio = inject(AudioService);
+  readonly backendStatus = inject(BackendStatusService);
   readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   readonly mobileOpen = signal(false);

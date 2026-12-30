@@ -2,6 +2,11 @@ name: Build MindCrime AI Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      prod_api_url:
+        description: "Production HTTPS backend URL (e.g. https://mindcrime-ai-api.onrender.com/api/v1). Leave blank for offline-ready build."
+        required: false
+        type: string
   push:
     branches: [main]
     paths:
@@ -32,6 +37,16 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm ci --legacy-peer-deps
+
+      - name: Configure HTTPS production API URL (optional)
+        env:
+          PROD_API_URL: ${{ inputs.prod_api_url || vars.PROD_API_URL }}
+        run: |
+          if [ -n "$PROD_API_URL" ]; then
+            node scripts/set-prod-api.mjs "$PROD_API_URL"
+          else
+            echo "No PROD_API_URL set — building offline-first APK with configurable Settings endpoint."
+          fi
 
       - name: Build Angular production bundle
         run: npm run build

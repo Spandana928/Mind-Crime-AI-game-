@@ -1,0 +1,72 @@
+# MindCrime AI — Render Free Tier Blueprint
+# Do NOT put real API keys or passwords in this file.
+# Set all `sync: false` secrets in the Render Dashboard Environment tab.
+services:
+  - type: web
+    name: mindcrime-ai-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: MindCrime AI
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: DB_MAX_OVERFLOW
+        value: "5"
+      - key: CORS_ORIGINS
+        value: https://localhost,capacitor://localhost
+      - key: FRONTEND_URL
+        value: https://localhost
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_CHAT_MODEL
+        sync: false
+      - key: GEMINI_CASE_MODEL
+        sync: false
+      - key: MAX_AI_RETRIES
+        value: "2"
+      - key: AI_REQUEST_TIMEOUT
+        value: "45"
+      - key: MAX_QUESTION_LENGTH
+        value: "1000"
+      - key: MAX_OUTPUT_TOKENS
+        value: "768"
+      - key: DAILY_CASE_LIMIT
+        value: "5"
+      - key: AI_RATE_LIMIT_PER_MINUTE
+        value: "12"
+      - key: AI_GLOBAL_RATE_LIMIT_PER_MINUTE
+        value: "30"
+      - key: AI_GLOBAL_DAILY_LIMIT
+        value: "500"
+      - key: AI_CACHE_TTL_SECONDS
+        value: "3600"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: mindcrime-assets
+      - key: ENABLE_IMAGE_GENERATION
+        value: "false"
+      - key: ENABLE_PAYMENTS
+        value: "false"
+      - key: ENABLE_MULTIPLAYER
+        value: "false"
+      - key: ENABLE_VECTOR_MEMORY
+        value: "false"

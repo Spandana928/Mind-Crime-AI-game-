@@ -1,7 +1,7 @@
 """Add localized_contents cache table for multilingual and simplified display content."""
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import context, op
 
 revision = "0002_localized_contents"
 down_revision = "0001_initial_schema"
@@ -10,9 +10,10 @@ depends_on = None
 
 
 def upgrade() -> None:
-    bind = op.get_bind()
-    inspector = sa.inspect(bind)
-    if "localized_contents" not in inspector.get_table_names():
+    existing = set()
+    if not context.is_offline_mode():
+        existing = set(sa.inspect(op.get_bind()).get_table_names())
+    if "localized_contents" not in existing:
         op.create_table(
             "localized_contents",
             sa.Column("id", sa.String(length=64), primary_key=True),

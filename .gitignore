@@ -1,9 +1,17 @@
-# Environment & secrets
+# Environment & secrets (NEVER commit real credentials)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+*.env
 *.pem
 *.key
+google-services.json
+
+# Android signing keys & release binaries (publish APKs via GitHub Releases)
+*.keystore
+*.jks
+releases/android/*.apk
+releases/android/*.aab
 
 # Python
 __pycache__/
@@ -36,15 +44,3 @@ Thumbs.db
 .idea/
 *.log
 tmp/
-
-# Extra env & secret files (keep .env.example)
-.env.*
-!.env.example
-*.env
-google-services.json
-
-# Android signing keys & release binaries
-*.keystore
-*.jks
-releases/android/*.apk
-releases/android/*.aab
